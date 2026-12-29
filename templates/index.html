@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Kishor TCP Bot Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<style>
+:root{--bg:#0f1220;--card:#181c30;--line:#262b47;--tx:#e8eaf6;--mut:#8b91b5;--ac:#6c8cff;--ok:#2ecc71;--bad:#ff5c6c;--warn:#f5b942}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,"Noto Sans Bengali",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:17px;margin:0}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+main{padding:12px;max-width:640px;margin:auto;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{margin:0 0 10px;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{flex:1;min-width:0;background:#0f1220;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600}
+button.sec{background:#2a3050}
+button.bad{background:var(--bad)}
+button.ok{background:var(--ok);color:#06210f}
+button:disabled{opacity:.5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stats div{background:#0f1220;border-radius:10px;padding:8px 2px}
+.stats b{display:block;font-size:20px}
+.stats span{font-size:11px;color:var(--mut)}
+.bot{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.bot:first-of-type{border-top:0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--bad)}
+.dot.on{background:var(--ok)}.dot.busy{background:var(--warn)}
+.tag{font-size:11px;color:var(--mut)}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .t{flex:1;min-width:0;font-size:14px}
+.item .t small{display:block;color:var(--mut)}
+.item button{padding:8px 11px}
+.muted{color:var(--mut);font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+#login{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+#login .card{width:100%;max-width:360px}
+.sw{display:flex;align-items:center;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h2>🔐 প্যানেলে লগইন</h2>
+    <p class="muted">বট চালু করার সময় কনসোলে (বা <code>panel_key.txt</code> ফাইলে) যে KEY দেখায়, সেটা দিন।</p>
+    <div class="row"><input id="keyIn" type="password" placeholder="Panel Key"><button onclick="doLogin()">ঢুকুন</button></div>
+  </div>
+</div>
+
+<header>
+  <h1>🎵 Kishor TCP Bot</h1>
+  <span class="pill" id="conn">…</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>📊 স্ট্যাটাস</h2>
+    <div class="stats">
+      <div><b id="sT">0</b><span>মোট</span></div>
+      <div><b id="sO">0</b><span>অনলাইন</span></div>
+      <div><b id="sB">0</b><span>ব্যস্ত</span></div>
+      <div><b id="sF">0</b><span>ফ্রি</span></div>
+    </div>
+    <div id="botList" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h2>🤖 কোন বট নিয়ন্ত্রণ করবেন</h2>
+    <select id="botSel"></select>
+  </section>
+
+  <section class="card">
+    <h2>👥 টিমে জয়েন</h2>
+    <div class="row">
+      <input id="tc" inputmode="numeric" placeholder="টিম কোড (সংখ্যা)">
+      <button id="joinBtn" onclick="joinTeam()">Join</button>
+    </div>
+    <label class="muted" style="display:flex;gap:8px;margin-top:10px;align-items:center">
+      <input type="checkbox" id="stay" checked style="flex:none;width:18px;height:18px"> জয়েনের পর টিমে থাকুক (গান চালাতে হলে টিক রাখুন)
+    </label>
+    <div class="row" style="margin-top:10px">
+      <button class="bad" onclick="act('leave')">টিম ছাড়ুক</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🎶 গান</h2>
+    <div class="row">
+      <input id="q" placeholder="গানের নাম লিখে সার্চ করুন" onkeydown="if(event.key==='Enter')search()">
+      <button onclick="search()">খুঁজুন</button>
+    </div>
+    <div id="results" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="ok" onclick="act('play_default')">▶ ডিফল্ট গান</button>
+      <button class="bad" onclick="act('stop')">⏹ থামান</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📜 প্লেলিস্ট</h2>
+    <div id="playlist" class="muted">খালি</div>
+  </section>
+
+  <section class="card">
+    <h2>🤝 ফ্রেন্ড</h2>
+    <div class="sw">
+      <span>ফ্রেন্ড রিকোয়েস্ট অটো-অ্যাক্সেপ্ট</span>
+      <button id="autoBtn" class="sec" onclick="toggleAuto()">…</button>
+    </div>
+    <p class="muted" style="margin-bottom:0">রিকোয়েস্ট পাঠানো ও গিল্ড জয়েন এই বটের কোডে নেই, তাই এখানে দেওয়া হয়নি।</p>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+let KEY = localStorage.getItem('pk') || '';
+let state = {bots: []};
+const $ = id => document.getElementById(id);
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+async function api(path, body){
+  const opt = {headers:{'X-Key':KEY}};
+  if(body!==undefined){opt.method='POST';opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}
+  const r = await fetch(path,opt);
+  if(r.status===401){showLogin();throw new Error('unauthorized')}
+  return r.json();
+}
+function showLogin(){$('login').style.display='flex'}
+async function doLogin(){
+  KEY=$('keyIn').value.trim();
+  try{
+    const r=await fetch('/api/status',{headers:{'X-Key':KEY}});
+    if(r.status===401){toast('ভুল কী');return}
+    localStorage.setItem('pk',KEY);$('login').style.display='none';refresh();
+  }catch(e){toast('সার্ভারে যোগাযোগ হচ্ছে না')}
+}
+function cur(){return $('botSel').value||0}
+
+async function refresh(){
+  try{
+    const s = await api('/api/status');
+    state=s;$('conn').textContent='● লাইভ';$('conn').style.color='var(--ok)';
+    $('sT').textContent=s.total;$('sO').textContent=s.online;$('sB').textContent=s.busy;$('sF').textContent=s.free;
+    $('botList').innerHTML = s.bots.map(b=>`<div class="bot"><div><span class="dot ${b.online?(b.busy?'busy':'on'):''}"></span>${esc(b.name)} <span class="tag">${esc(b.region||'-')}</span></div>
+      <div class="tag">${b.playing?'🎵 বাজছে':b.in_team?'টিমে আছে':b.online?'প্রস্তুত':'অফলাইন'}</div></div>`).join('')||'<span class="muted">কোনো বট নেই</span>';
+    const sel=$('botSel'),old=sel.value;
+    sel.innerHTML='<option value="auto">অটো (ফ্রি বট)</option>'+s.bots.map(b=>`<option value="${b.idx}">${esc(b.name)}</option>`).join('');
+    if([...sel.options].some(o=>o.value===old))sel.value=old;
+    renderPlaylist();
+    const b=s.bots[sel.value==='auto'?0:sel.value];
+    $('autoBtn').textContent=b&&b.auto_accept?'চালু ✅':'বন্ধ ❌';
+  }catch(e){$('conn').textContent='● অফলাইন';$('conn').style.color='var(--bad)'}
+}
+function botIdx(){const v=cur();return v==='auto'?0:Number(v)}
+
+function renderPlaylist(){
+  const b=state.bots[botIdx()];
+  const el=$('playlist');
+  if(!b||!b.playlist.length){el.textContent='খালি';return}
+  el.className='';
+  el.innerHTML=b.playlist.map((s,i)=>`<div class="item"><div class="t">${i+1}. ${esc(s.title)}<small>${esc(s.duration)}</small></div>
+    <button onclick="removeSong(${i})" class="sec">✕</button></div>`).join('');
+}
+
+async function joinTeam(){
+  const tc=$('tc').value.trim();
+  if(!/^\d+$/.test(tc)){toast('সঠিক টিম কোড দিন');return}
+  const btn=$('joinBtn');btn.disabled=true;toast('জয়েন হচ্ছে…');
+  try{const r=await api('/api/join',{tc,stay:$('stay').checked,bot:cur()});toast((r.success?'✅ ':'❌ ')+(r.message||''))}
+  catch(e){toast('এরর')}
+  btn.disabled=false;refresh();
+}
+async function act(name){
+  try{const r=await api('/api/'+name,{bot:botIdx()});toast(r.message||'ঠিক আছে')}catch(e){}
+  refresh();
+}
+async function search(){
+  const q=$('q').value.trim();if(!q)return;
+  $('results').innerHTML='<span class="muted">খোঁজা হচ্ছে…</span>';
+  try{
+    const r=await api('/api/search',{q,bot:botIdx()});
+    window._res=r.results||[];
+    $('results').innerHTML=window._res.length?window._res.map((s,i)=>`<div class="item"><div class="t">${esc(s.title)}<small>${esc(s.channel)} • ${esc(s.duration)}</small></div>
+      <button onclick="playSong(${i})">▶</button></div>`).join(''):'<span class="muted">কিছু পাওয়া যায়নি</span>';
+  }catch(e){$('results').innerHTML=''}
+}
+async function playSong(i){
+  const s=window._res[i];if(!s)return;
+  try{const r=await api('/api/play',{bot:botIdx(),...s});toast(r.message||'ঠিক আছে')}catch(e){}
+  setTimeout(refresh,800);
+}
+async function removeSong(i){
+  try{await api('/api/remove',{bot:botIdx(),index:i})}catch(e){}
+  refresh();
+}
+async function toggleAuto(){
+  const b=state.bots[botIdx()];if(!b)return;
+  try{const r=await api('/api/friends',{bot:botIdx(),auto_accept:!b.auto_accept});toast(r.message)}catch(e){}
+  refresh();
+}
+$('botSel').addEventListener('change',()=>{renderPlaylist();refresh()});
+
+if(KEY){fetch('/api/status',{headers:{'X-Key':KEY}}).then(r=>{if(r.status!==401){$('login').style.display='none';refresh()}})}
+setInterval(()=>{if(KEY&&$('login').style.display==='none')refresh()},5000);
+</script>
+</body>
+</html>
